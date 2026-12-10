@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BriefReady – turn a vague request into a clear brief</title>
+<meta name="description" content="Paste a vague client request. Get confirmed requirements, unclear wording, missing decisions, a checklist and client questions. Runs fully in your browser.">
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--ink:#1d2421;--mute:#5b6560;--line:#d9ddd6;--c:#1f7a4d;--cb:#dff2e6;--u:#a65f00;--ub:#fff0cf;--m:#a3263a;--mb:#fbe1e5;--acc:#1d2421}
+:root[data-theme=dark]{--bg:#141815;--card:#1c221e;--ink:#e9eee9;--mute:#9aa6a0;--line:#2f3832;--c:#6fd29b;--cb:#173a28;--u:#f0b44c;--ub:#3d2e0d;--m:#ff8fa0;--mb:#44171f;--acc:#e9eee9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,"Times New Roman",serif}
+header,main{max-width:1100px;margin:auto;padding:0 16px}
+header{display:flex;justify-content:space-between;align-items:center;padding-top:20px;padding-bottom:6px}
+h1{font-size:1.9rem;margin:0;letter-spacing:-.02em}
+h2{font-size:1.1rem;margin:0 0 8px}
+.sub{color:var(--mute);margin:4px 0 18px;max-width:60ch}
+button,textarea{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+button.p{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:700}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--u);outline-offset:2px}
+button.on{border-color:var(--ink);font-weight:700}
+textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px;resize:vertical;line-height:1.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+#orig{white-space:pre-wrap;word-break:break-word}
+mark{color:inherit;padding:0 2px;border-radius:3px}
+mark.c{background:var(--cb);border-bottom:2px solid var(--c)}
+mark.u{background:var(--ub);border-bottom:2px dashed var(--u)}
+ul.rv{list-style:none;padding:0;margin:0}
+ul.rv li{padding:8px 0;border-top:1px solid var(--line)}
+.b{display:inline-block;font:700 .78rem/1 system-ui,sans-serif;padding:4px 7px;border-radius:4px;margin-right:6px}
+.b.c{background:var(--cb);color:var(--c)}.b.u{background:var(--ub);color:var(--u)}.b.m{background:var(--mb);color:var(--m)}
+small{color:var(--mute);display:block}
+.out textarea{min-height:230px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.hid{display:none}
+.tip{color:var(--mute);font-size:.9rem}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header>
+  <h1>BriefReady</h1>
+  <button id="theme" aria-label="Switch light or dark theme">Dark / light</button>
+</header>
+<main>
+<p class="sub">Paste one client request. BriefReady shows what the client really said, what was unclear and what is missing. It never treats a guess as a fact, and nothing leaves your browser.</p>
+
+<section class="card" aria-labelledby="h-in">
+  <h2 id="h-in">1. Client request</h2>
+  <label class="sr" for="in">Client request</label>
+  <textarea id="in" rows="6" placeholder="Paste the client's message here…"></textarea>
+  <div class="row">
+    <button class="p" id="go">Review request</button>
+    <button id="ex">Use example</button>
+    <button id="clr">Clear</button>
+    <span class="tip" id="err" role="alert"></span>
+  </div>
+</section>
+
+<div id="res" class="hid">
+  <div class="grid">
+    <section class="card" aria-labelledby="h-o">
+      <h2 id="h-o">2. Original wording</h2>
+      <p class="tip"><mark class="c">Solid underline</mark> = confirmed &nbsp; <mark class="u">Dashed underline</mark> = unclear</p>
+      <div id="orig"></div>
+    </section>
+    <section class="card" aria-labelledby="h-r">
+      <h2 id="h-r">3. Review</h2>
+      <div class="row" id="flt" role="group" aria-label="Filter review points">
+        <button data-f="all" class="on">All</button><button data-f="Confirmed">Confirmed</button><button data-f="Unclear">Unclear</button><button data-f="Missing">Missing</button>
+      </div>
+      <ul class="rv" id="rv"></ul>
+    </section>
+  </div>
+  <div class="row"><button class="p" id="all">Copy everything</button><button id="dl">Download as .txt</button><span class="tip" id="msg" role="status"></span></div>
+  <div class="grid out">
+    <section class="card"><h2>4. Draft brief (editable)</h2><label class="sr" for="brief">Draft brief</label><textarea id="brief"></textarea><div class="row"><button data-copy="brief">Copy brief</button></div></section>
+    <section class="card"><h2>5. Deliverables checklist (editable)</h2><label class="sr" for="chk">Checklist</label><textarea id="chk"></textarea><div class="row"><button data-copy="chk">Copy checklist</button></div></section>
+  </div>
+  <section class="card out"><h2>6. Questions for the client (editable)</h2><label class="sr" for="qs">Questions</label><textarea id="qs"></textarea><div class="row"><button data-copy="qs">Copy questions</button></div></section>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const N='one|two|three|four|five|six|seven|eight|nine|ten|\\d+';
+const MO='jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
+// topic: [label, priority, question]
+const T={
+ deliverables:['Deliverables','High','What exactly should be delivered (for example number of pages, files, formats)?'],
+ features:['Features','High','Which features must work on day one?'],
+ deadline:['Deadline','High','What is the exact delivery date or deadline?'],
+ budget:['Budget','High','What is the budget or price range?'],
+ platform:['Platform / technology','Medium','Which platform or technology should it use or run on?'],
+ content:['Content provided by','Medium','Who will supply the text, images and logo, and by when?'],
+ done:['Definition of done','Medium','How will we agree the work is finished and approved?'],
+ design:['Design','Low','Are there reference sites, brand colours or designs to follow?'],
+ audience:['Audience','Low','Who is the target audience?'],
+ revisions:['Revisions','Low','How many revision rounds are included?']};
+// confirmed-evidence rules
+const R=[
+ ['deliverables',`\\b(${N})(\\s*(?:-|–|to)\\s*(?:${N}))?[- ]+(pages?|screens?|logos?|posters?|videos?|articles?|posts?)\\b|\\b(landing page|e-?commerce|website|web ?site|mobile app|web app|app|logo|brand(ing)? kit|dashboard|e-?commerce (store|site)|poster|blog|report|portfolio)\\b`],
+ ['features',`\\b(browse|login|sign ?up|payments?|contact form|chat|booking|search|cart|checkout|admin panel|newsletter|gallery|blog|dark mode|notifications?|user accounts?)\\b`],
+ ['deadline',`\\b(by|before|on|within|in|due)\\s+((\\d{1,2}(st|nd|rd|th)?\\s+(${MO})[a-z]*)|((${MO})[a-z]*\\s+\\d{1,2}(st|nd|rd|th)?)|(${N})\\s+(days?|weeks?|months?|hours?)|(mon|tues|wednes|thurs|fri|satur|sun)day|next (week|month))|\\b\\d{1,2}[\\/-]\\d{1,2}[\\/-]\\d{2,4}\\b`],
+ ['budget',`(₹|rs\\.?|inr|\\$|usd|€|eur)\\s?\\d[\\d,.]*\\s?(k|lakhs?|lacs?)?|\\b\\d[\\d,.]*\\s?(k\\s)?(rupees|dollars|usd|inr|eur)\\b`],
+ ['platform',`\\b(wordpress|shopify|wix|webflow|react|angular|vue|php|laravel|django|flask|node(\\.?js)?|android|ios|flutter|html|figma|mobile[- ]friendly|responsive)\\b`],
+ ['content',`\\b(i|we)\\s+(will\\s+|'ll\\s+)?(provide|send|give|supply|share)\\b[^.\\n]*|\\b(content|text|images?|photos?|logo)\\s+(will be|is|are)\\s+(provided|supplied)\\b[^.\\n]*`],
+ ['done',`\\b(sign[- ]?off|acceptance|approved by|until (i|we) approve|go live|launch(ed)? on)\\b`],
+ ['design',`\\b(colou?rs?|brand guidelines|like\\s+\\S+\\.(com|in|io)|similar to|reference|figma)\\b`],
+ ['audience',`\\bfor (my|our|the)\\s+[\\w -]{3,40}?(customers|clients|students|users|audience|patients|readers)\\b|\\btarget audience\\b`],
+ ['revisions',`\\b(${N})\\s+(rounds? of\\s+)?revisions?\\b|\\brevisions?\\b`]];
+// vague terms: [regex, topic, reason]
+const V=[
+ ['modern|stylish|sleek|trendy|attractive|nice looking|beautiful|premium|luxury|high[- ]end|elegant','design','Taste varies; no way to check "done".'],
+ ['simple|clean|minimal|easy|user[- ]friendly|intuitive','design','Means different things to different people.'],
+ ['as soon as possible|asap|quickly|soon|urgent(ly)?|fast turnaround|right away|immediately','deadline','No date, so it cannot be priced or scheduled.'],
+ ['cheap|affordable|low[- ]cost|reasonable|economical','budget','No amount given; builder and client may differ by a lot.'],
+ ['a few|some|several|many|lots of|multiple|etc\\.?|and more|things like','features','Count or list is not stated.'],
+ ['robust|scalable|secure|powerful|high[- ]performance|advanced|smart|ai[- ]powered|fast|perfectly|flawless|bug[- ]free','features','Not measurable as written.'],
+ ['professional|good|great|best|top[- ]notch|high[- ]quality','done','Quality bar is not defined.']];
+
+let st={};
+function analyze(t){
+ const items=[];
+ R.forEach(([tp,re])=>{for(const m of t.matchAll(new RegExp(re,'gi')))items.push({s:'Confirmed',tp,q:m[0].trim().replace(/[.,;]+$/,''),a:m.index,b:m.index+m[0].length,why:'Stated by the client.'})});
+ V.forEach(([re,tp,why])=>{for(const m of t.matchAll(new RegExp('\\b('+re+')(?!\\w)','gi')))items.push({s:'Unclear',tp,q:m[0],a:m.index,b:m.index+m[0].length,why})});
+ items.sort((x,y)=>x.a-y.a);const k=new Set();for(let j=0;j<items.length;j++){const i=items[j],key=i.s+i.tp+i.q.toLowerCase();if(k.has(key))items.splice(j--,1);else k.add(key)}
+ const seen=new Set(items.map(i=>i.tp));
+ Object.keys(T).forEach(tp=>{if(!seen.has(tp))items.push({s:'Missing',tp,why:'The client did not mention this.'})});
+ return items;
+}
+function render(t,items){
+ // highlight: sorted, non-overlapping
+ const mk=items.filter(i=>i.q).sort((x,y)=>x.a-y.a||y.b-x.b);
+ let h='',p=0;
+ mk.forEach(i=>{if(i.a<p)return;h+=esc(t.slice(p,i.a))+`<mark class="${i.s=='Confirmed'?'c':'u'}" title="${i.s}: ${esc(T[i.tp][0])}">${esc(t.slice(i.a,i.b))}</mark>`;p=i.b});
+ $('#orig').innerHTML=h+esc(t.slice(p));
+ filter('all');
+ // questions
+ const qs=[];const qn={};
+ Object.keys(T).forEach(tp=>{
+  const un=items.filter(i=>i.tp==tp&&i.s=='Unclear'),cf=items.some(i=>i.tp==tp&&i.s=='Confirmed'),ms=items.some(i=>i.tp==tp&&i.s=='Missing');
+  if(un.length){const w=[...new Set(un.map(i=>'"'+i.q.toLowerCase()+'"'))].join(', ');qs.push({tp,pr:T[tp][1],q:`You wrote ${w}. What does that mean in practice (numbers, dates, examples)?`})}
+  else if(ms&&!cf)qs.push({tp,pr:T[tp][1],q:T[tp][2]});
+ });
+ const ord={High:0,Medium:1,Low:2};
+ qs.sort((a,b)=>ord[a.pr]-ord[b.pr]);qs.splice(10);
+ qs.forEach((q,i)=>qn[q.tp]=i+1);
+ $('#qs').value=qs.map((q,i)=>`${i+1}. [${q.pr}] ${q.q}`).join('\n')||'No open questions found.';
+ // brief: reads ONLY the confirmed list
+ const cf=items.filter(i=>i.s=='Confirmed');
+ let b='PROJECT BRIEF (draft)\n\nORIGINAL REQUEST\n"'+t.trim()+'"\n\nCONFIRMED REQUIREMENTS (quoted from the client)\n';
+ const by={};cf.forEach(i=>(by[i.tp]=by[i.tp]||new Set()).add(i.q));
+ Object.keys(T).forEach(tp=>{b+='- '+T[tp][0]+': '+(by[tp]?[...by[tp]].map(x=>'"'+x+'"').join('; '):'To be confirmed')+'\n'});
+ b+='\nUNCLEAR WORDING (needs a decision)\n';
+ const un=items.filter(i=>i.s=='Unclear');
+ b+=un.length?un.map(i=>`- "${i.q}" (${T[i.tp][0]}): ${i.why}`).join('\n'):'- None found';
+ const ms=items.filter(i=>i.s=='Missing');
+ b+='\n\nDECISIONS STILL MISSING\n'+(ms.length?ms.map(i=>`- ${T[i.tp][0]}: To be confirmed`+(qn[i.tp]?` (Question ${qn[i.tp]})`:'')).join('\n'):'- None found');
+ $('#brief').value=b;
+ // checklist
+ let c='DELIVERABLES CHECKLIST\n\nConfirmed\n';
+ const dl=[...new Set(cf.filter(i=>i.tp=='deliverables'||i.tp=='features').map(i=>i.q))];
+ c+=dl.length?dl.map(x=>`[ ] ${x}`).join('\n'):'(none confirmed yet)';
+ c+='\n\nOpen items\n';
+ const op=Object.keys(T).filter(tp=>qn[tp]);
+ c+=op.length?op.map(tp=>`[ ] ${T[tp][0]} - see question ${qn[tp]}`).join('\n'):'(none)';
+ $('#chk').value=c;
+ $('#res').classList.remove('hid');
+}
+function filter(f){
+ document.querySelectorAll('#flt button').forEach(b=>b.classList.toggle('on',b.dataset.f==f));
+ const L=st.items.filter(i=>f=='all'||i.s==f);
+ const cls={Confirmed:'c',Unclear:'u',Missing:'m'};
+ $('#rv').innerHTML=L.map(i=>`<li><span class="b ${cls[i.s]}">${i.s}</span><b>${esc(T[i.tp][0])}</b>${i.q?' - "'+esc(i.q)+'"':''}<small>${esc(i.why)}</small></li>`).join('')||'<li>Nothing here.</li>';
+}
+$('#go').onclick=()=>{
+ const t=$('#in').value;
+ if(t.trim().length<10){$('#err').textContent='Paste a client request first (at least a sentence).';return}
+ $('#err').textContent='';
+ st={t,items:analyze(t)};render(t,st.items);
+ $('#res').scrollIntoView({behavior:'smooth'});
+};
+$('#ex').onclick=()=>{$('#in').value='Hi, I need a modern website for my bakery quickly. It should look clean and simple with a few pages, and a contact form. Budget is cheap, maybe around ₹15,000. I will send the photos and menu. Launch by 20th January.'};
+$('#clr').onclick=()=>{$('#in').value='';$('#res').classList.add('hid');$('#err').textContent=''};
+$('#flt').onclick=e=>{if(e.target.dataset.f)filter(e.target.dataset.f)};
+const say=m=>{$('#msg').textContent=m;setTimeout(()=>$('#msg').textContent='',2500)};
+async function copy(txt){
+ try{await navigator.clipboard.writeText(txt)}
+ catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+ say('Copied.');
+}
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copy($('#'+b.dataset.copy).value));
+const everything=()=>[$('#brief').value,$('#chk').value,'CLIENT QUESTIONS\n'+$('#qs').value].join('\n\n----------------\n\n');
+$('#all').onclick=()=>copy(everything());
+$('#dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([everything()],{type:'text/plain'}));a.download='brief.txt';a.click();say('Downloaded.')};
+$('#theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme=='dark'?'light':'dark'};
+if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';
+</script>
+</body>
+</html>
