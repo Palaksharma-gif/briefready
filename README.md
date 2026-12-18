@@ -24,7 +24,7 @@ Open `index.html` in a browser.
 Repo → Settings → Pages → Source: `main` branch, `/ (root)` → Save. Open the link in an incognito window to check it loads without sign-in.
 
 ## Author
-Palak Sharma – Team Palak, TryHackingMe Hackathon
+Palak Sharma – Team Palak
 
 ## Tests
 `node tests/run-tests.js` runs 48 sample requests (tests/cases.js) against the analysis engine in index.html and checks Confirmed, Unclear, Missing and Excluded labels (negation, hedges, references, vague counts).
